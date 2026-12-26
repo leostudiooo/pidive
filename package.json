@@ -1,0 +1,7 @@
+{
+  "name": "pidive",
+  "private": true,
+  "scripts": {
+    "draft": "bun scripts/draft.ts"
+  }
+}
