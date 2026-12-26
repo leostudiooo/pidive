@@ -1,6 +1,7 @@
 {
   "name": "pidive",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "draft": "bun scripts/draft.ts"
   }

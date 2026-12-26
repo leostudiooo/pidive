@@ -1,6 +1,10 @@
 # pidive
 
-低延迟桌面 Agent 实验，探索连续视觉输入和异步动作执行。
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
+**本项目涉及大语言模型（LLM）研究。** pidive 探索如何让桌面 Agent 根据连续画面及时调整动作，研究方向包括并发推理、分支上下文继承和异步动作执行。
+
+本仓库的原创代码、研究笔记和实验记录采用 [MIT + No Capture License 1.1](LICENSE)（MITNC-1.1）。使用、再分发及文本与数据挖掘须遵守许可条款。下列独立仓库沿用各自的许可证。
 
 ## 本地工作区
 
