@@ -1,14 +1,10 @@
 # 当前交接
 
-**下一步先测新画面多久能改变动作。** 已完成[跨帧分支模拟](research/branch-stream.md)，下一步加入多图对照和随机延迟，尚无真实模型数据。先读[低延迟设计](topics/streaming.md)，再看[试用观察与源码入口](research/observations.md)。工作区的 `repos/` 下有三个独立 fork，主仓库忽略该目录。
+**下一步先修复同轮更正后仍执行旧指令的问题。** 从[第 2 号试次](research/commit-conflict.md)开始，在 [并发回放](../experiments/concurrency/README.md) 中增加提交前的指令来源复核。保留现有基线，用相同随机种子比较误点、无动作、成功率和延迟。
 
-## 第一项实验
+随后接入本地 `repos/pi` 的 `Agent.startContinuous()`（提交 `497a69d5f2`）。先用模拟流复现更正、叫停和超时。Pi 和调度器已分别通过测试，尚未联调或接入真实视觉模型。
 
-[目标改变回放](../experiments/replay/README.md)已完成，见[实验交接](../experiments/replay/HANDOFF.md)。使用带时间戳的合成画面和模拟执行器，先不操作真实桌面。
-
-1. 让目标在推理期间从左侧移到右侧。另做两组对照，一组只刷新背景时钟，一组由用户叫停并让旧结果最后返回。
-2. 用可控延迟的模拟模型跑通串行、中断重发、有限并发三种调度。可从帧间隔 100 ms、首 token 延迟 300 ms 开始，检查连续取消导致零输出、旧结果晚到和重复提交。模拟数据只验证调度逻辑。
-3. 用同一段画面接入真实视觉模型。固定输入尺寸、帧率与模型，记录并发上限和费用。先核对多图输入、取消、部分续写和缓存观测能力。Pi 的 steering 队列不足以证明能在解码中插帧。
+已有[动作回放](../experiments/replay/README.md)、[分支快照](research/branch-stream.md)和[低延迟设计](topics/streaming.md)。
 
 ## 怎么判断结果
 

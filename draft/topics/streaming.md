@@ -7,6 +7,8 @@ applies_to:
   - repos/opendyv/crates
   - repos/freefall/src
   - draft/research/observations.md
+  - draft/research/commit-conflict.md
+  - experiments/concurrency
 ---
 
 # 连续视觉输入与低延迟动作
@@ -55,3 +57,7 @@ applies_to:
 ## 分叉时继承可见输出
 
 [分支回放与公开证据](../research/branch-stream.md)比较按帧分叉、线索到达时分叉和预留并发槽位。每个新请求读取分叉时刻的公开输出快照，已启动的请求输入保持不变。
+
+## 提交前复核指令
+
+[同轮更正回放](../research/commit-conflict.md)中，蓝色更正在红色误点前 367 ms 已可见。窗口和控件版本都没变，单靠现场检查与去重仍会误点。下一轮让候选携带指令来源，提交前检查是否已有更晚的更正，过期候选不得占用操作键。暂不默认预留并发槽位。
