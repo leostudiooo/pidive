@@ -4,8 +4,36 @@ import assert from 'node:assert/strict'
 import { AssistantMessageEventStream } from '../../repos/pi/packages/ai/dist/utils/event-stream.js'
 import { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall } from '../../repos/pi/packages/ai/dist/index.js'
 import { OPENAI_MODELS } from '../../repos/pi/packages/ai/dist/providers/openai.models.js'
-import { obj, str } from '../../repos/pi/packages/schema/dist/index.js'
+import { compile, obj, str } from '../../repos/pi/packages/schema/dist/index.js'
 import { Instructions, run, type WindowIO } from './loop.ts'
+import { clickBatch, desktopProfile } from './window.ts'
+
+for (const os of ['darwin', 'linux'] as const) {
+  const { guidance, tools, maxImageDimension } = desktopProfile(os)
+  const mac = os === 'darwin'
+  assert.equal(maxImageDimension, mac ? 1440 : 0)
+  const [, click, clickHelp] = tools[0]
+  const [, keys, keyHelp] = tools[1]
+  assert.match(guidance + keyHelp, mac ? /Spotlight/ : /GNOME/)
+  assert.doesNotMatch(guidance + keyHelp, mac ? /GNOME|Alt\+F1/i : /Spotlight|cmd/i)
+  const validKey = compile(keys).check
+  assert.equal(validKey({ key: 'space', modifiers: ['cmd'] }), mac)
+  assert.equal(validKey({ key: 'v', modifiers: ['option'] }), mac)
+  assert.equal(validKey({ key: 'tab', modifiers: ['super'] }), !mac)
+  assert.ok(validKey({ key: 'c', modifiers: ['ctrl'] }))
+  assert.equal(compile(click).check({ x: 1, y: 2, button: 'none' }), !mac)
+  assert.equal(clickHelp.includes('hover'), !mac)
+}
+
+const frame = {width:1440,height:810,captureId:'test-shot'}
+const points = [{x:720,y:405},{x:1439,y:809},{x:0,y:0},{x:240,y:380}]
+const {steps} = clickBatch({points},frame)
+assert.deepEqual(steps.map(({args:{x,y}}) => ({x,y})),points)
+assert.deepEqual(steps.map(s=>s.args.capture_id),['test-shot',undefined,undefined,undefined])
+assert.ok(steps.every(s=>s.tool === 'click' && s.args.target.kind === 'desktop'))
+for (const invalid of [{x:1440,y:0},{x:0,y:810},{x:-1,y:0},{x:0,y:0,pid:10}])
+  assert.throws(()=>clickBatch({points:[...points,invalid]},frame))
+assert.throws(()=>clickBatch({points:Array(65).fill(points[0])},frame))
 
 const options = { model: OPENAI_MODELS['gpt-4o-mini'] }
 const action = (value: string) => fauxAssistantMessage(fauxToolCall('act', { value }, { id: value }), { stopReason: 'toolUse' })
