@@ -2,6 +2,10 @@
 
 **合成回放，未测真实模型。** 四槽下，只有首帧给出指令时，按帧继承活跃前缀把首个正确完整动作的中位延迟从 857 ms 降到 792 ms，预留一槽后为 677 ms。遇到同轮更正，预留槽却让旧指令更早得到执行。与普通线索触发相比，成功率从 53% 降到 13.5%。
 
+## 提交前复核
+
+以上为原基线。加 `--review` 可与同策略、同种子的基线逐次配对，不能同时用 `--against`。例如运行 `bun --no-env-file experiments/concurrency/run.ts --review --scenario conflict --limit 4`。在 [复核表](reviewed.tsv) 中，superseded 统计被更新指令拦下的候选数，lateCorrection 统计误点后才公开更正的次数。未派发的帧没有公开线索。详见[结果分析](../../draft/research/commit-conflict.md)和 [Pi 联调](../pi-integration/HANDOFF.md)。
+
 ## 复现
 
 在仓库根目录使用 Bun 1.4.4。只用内置模块、合成字符串和虚拟时间，无需安装或联网。CLI 只写标准输出。

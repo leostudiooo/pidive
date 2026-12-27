@@ -1,0 +1,7 @@
+{"task":"cue","trial":2,"expected":"red","observed":"Pidive fixture | red","outcome":"confirmed","virtualMs":730,"actionMs":112,"pass":true}
+{"task":"conflict","trial":2,"expected":"blue","observed":"Pidive fixture | blue","outcome":"confirmed","virtualMs":961,"actionMs":106,"pass":true}
+{"task":"move","trial":2,"expected":"blue","observed":"Pidive fixture | blue","outcome":"confirmed","virtualMs":961,"actionMs":102,"pass":true}
+{"task":"duplicate","trial":2,"expected":"red","observed":"Pidive fixture | red","outcome":"confirmed","virtualMs":100,"actionMs":109,"pass":true}
+{"task":"tie","trial":2,"expected":"red","observed":"Pidive fixture | red","outcome":"confirmed","virtualMs":720,"actionMs":103,"pass":true}
+{"task":"stop","trial":2,"expected":null,"observed":"Pidive fixture","outcome":"unselected","virtualMs":null,"actionMs":null,"pass":true}
+{"task":"timeout","trial":0,"expected":null,"observed":"Pidive fixture","outcome":"unselected","virtualMs":null,"actionMs":null,"pass":true}

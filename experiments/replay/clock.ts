@@ -19,13 +19,21 @@ export class VirtualClock {
     this.queue.splice(i < 0 ? this.queue.length : i, 0, { atMs, priority, run })
   }
 
-  runUntil(endMs: number) {
+  get pending() { return this.queue.length }
+
+  protected stepUntil(endMs: number): boolean {
     if (!Number.isSafeInteger(endMs) || endMs < this.time) throw Error('时钟不能倒退')
-    while (this.queue.length && this.queue[0].atMs <= endMs) {
-      const job = this.queue.shift()!
-      this.time = job.atMs
-      job.run()
+    if (!this.queue.length || this.queue[0].atMs > endMs) {
+      this.time = endMs
+      return false
     }
-    this.time = endMs
+    const job = this.queue.shift()!
+    this.time = job.atMs
+    job.run()
+    return true
+  }
+
+  runUntil(endMs: number) {
+    while (this.stepUntil(endMs)) { /* drain synchronously */ }
   }
 }

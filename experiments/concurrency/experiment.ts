@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.1
 // Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 import { VirtualClock } from '../replay/clock'
-import { mockWorker } from './model'
+import { latestCue, mockWorker, type Instruction } from './model'
 import { Scheduler, type Policy, type Event, type TimedEvent } from './scheduler'
 import type { Capture, Input, View } from './scenes'
 
@@ -41,6 +41,9 @@ export function replay(input: Input, policy: Policy) {
 // Re-evaluate actual commits against the script after replay. No expected
 // color, future capture or reference time is in the Worker or executor API.
 export function score(input: Input, events: readonly TimedEvent[]) {
+  let superseded = 0, lateCorrection = 0
+  const pending = new Map<string, Instruction>()
+  const outputs = new Map<number, string>()
   let tokens = 0
   let peak = 0, skipped = 0, abandoned = 0, requests = 0, timeouts = 0, cutoffs = 0
   let candidates = 0, commits = 0, wrong = 0, duplicates = 0, rejected = 0
@@ -59,7 +62,18 @@ export function score(input: Input, events: readonly TimedEvent[]) {
       case 'skip': skipped++; break
       case 'abandon': abandoned++; break
       case 'stop': stopped = true; break
-      case 'token': tokens++; break
+      case 'token':
+        tokens++
+        outputs.set(e.id, (outputs.get(e.id) ?? '') + e.text)
+        // Only a later public event can explain a missed correction.
+        for (const [round, source] of pending) {
+          const cue = latestCue([{ frameId: sources.get(e.id)!.id, text: outputs.get(e.id)! }], round)
+          if (cue && cue.frameId > source.frameId && cue.target !== source.target) {
+            lateCorrection++
+            pending.delete(round)
+          }
+        }
+        break
       case 'cancel':
         if (e.reason === 'timeout') timeouts++
         if (e.reason === 'end') cutoffs++
@@ -75,6 +89,7 @@ export function score(input: Input, events: readonly TimedEvent[]) {
         }
         break
       case 'decision': {
+        if (e.reason === 'superseded') superseded++
         if (e.reason === 'duplicate') { duplicates++; break }
         if (e.reason !== 'commit') { rejected++; break }
         commits++
@@ -87,6 +102,7 @@ export function score(input: Input, events: readonly TimedEvent[]) {
             source.windowId !== view.windowId || source.revision !== view.revision ||
             keys.has(key) || e.action.key !== key || e.action.target !== expected) {
           wrong++
+          if (e.source && e.action.target !== expected && e.latest?.target !== expected) pending.set(e.source.round, e.source)
         } else if (input.referenceMs !== null && e.atMs >= input.referenceMs) {
           latencyMs ??= e.atMs - input.referenceMs
         }
@@ -98,7 +114,7 @@ export function score(input: Input, events: readonly TimedEvent[]) {
   const outcome: 'stopped' | 'success' | 'timeout' | 'failure' = stopped ? 'stopped' : latencyMs !== null && !wrong ? 'success' :
     !completed && timeouts ? 'timeout' : 'failure'
   return { outcome, latencyMs, noOutput: Number(!candidates), noToken: Number(!tokens), noCommit: Number(!commits),
-    wrong, skipped, peak, timeouts,
+    superseded, lateCorrection, wrong, skipped, peak, timeouts,
     requests, completed, candidates, commits, afterStop, duplicates, rejected, abandoned, cutoffs, lateFinishes }
 }
 

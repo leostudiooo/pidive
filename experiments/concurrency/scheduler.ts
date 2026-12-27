@@ -3,11 +3,11 @@
 import type { VirtualClock } from '../replay/clock'
 import type { Candidate, Snapshot, Worker } from '../stream/branches'
 import type { Mode } from '../stream/demo'
-import { validate } from './model'
+import { instruction, latestCue, validate, type Instruction } from './model'
 import type { Capture, View } from './scenes'
 
 export const modes = ['isolated', 'completed', 'visible', 'trigger', 'reserve'] as const satisfies readonly Mode[]
-export type Policy = { mode: Mode; limit: number }
+export type Policy = { mode: Mode; limit: number; review?: boolean }
 type Config = Policy & { endMs: number; timeoutMs: number }
 type Cancel = 'timeout' | 'stopped' | 'end'
 type Delta = Readonly<{ atMs: number; text: string; fact: boolean }>
@@ -21,7 +21,7 @@ export type Frozen = Omit<Snapshot, 'branches' | 'frame'> & Readonly<{
   history: readonly History[]
   branches: readonly Readonly<Omit<Branch, 'deltas'> & { deltas: readonly Delta[] }>[]
 }>
-type Decision = Exclude<ReturnType<typeof validate>, 'valid'> | 'duplicate' | 'commit'
+type Decision = Exclude<ReturnType<typeof validate>, 'valid'> | 'duplicate' | 'commit' | 'unsupported' | 'superseded'
 export type Event =
   | { kind: 'control'; view: View }
   | { kind: 'capture'; frame: Capture }
@@ -30,7 +30,7 @@ export type Event =
   | { kind: 'fork'; snapshot: Frozen; inherited: number[]; active: number; fact: boolean; fresh: boolean }
   | { kind: 'token'; id: number; text: string; fact: boolean }
   | { kind: 'finish'; id: number; candidate?: Candidate }
-  | { kind: 'decision'; id: number; action: Candidate; reason: Decision }
+  | { kind: 'decision'; id: number; action: Candidate; reason: Decision; source?: Instruction; latest?: Instruction }
   | { kind: 'cancel'; id: number; reason: Cancel }
   | { kind: 'late'; id: number; callback: 'token' | 'finish' }
 export type TimedEvent = Event & { atMs: number }
@@ -122,20 +122,29 @@ export class Scheduler {
       branch.done = true
       if (candidate) branch.candidate = Object.freeze({ key: candidate.key, target: candidate.target })
       this.record({ kind: 'finish', id, candidate: branch.candidate })
-      if (branch.candidate) this.decide(id, branch.candidate, frame)
+      if (branch.candidate) this.decide(id, branch.candidate, input)
       this.pump()
     }, controller.signal)
   }
 
-  private decide(id: number, action: Candidate, frame: Capture) {
+  private decide(id: number, action: Candidate, input: Frozen) {
+    const { frame } = input
     const check = validate(action, frame, this.live())
-    const reason = check !== 'valid' ? check : this.commits.has(action.key) ? 'duplicate' : 'commit'
+    // Reconstruct the mock worker's source from its frozen projection only.
+    // A timeout cannot retract evidence already published by a branch.
+    const source = instruction(input)
+    const latest = source && latestCue(this.branches, source.round)
+    let reason: Decision = check !== 'valid' ? check : this.commits.has(action.key) ? 'duplicate' : 'commit'
+    if (this.config.review && reason === 'commit') {
+      if (!source || source.target !== action.target) reason = 'unsupported'
+      else if (latest && latest.frameId > source.frameId && latest.target !== source.target) reason = 'superseded'
+    }
     if (reason === 'commit') {
       this.commits.add(action.key)
       const atMs = this.clock.now
       this.history.push(Object.freeze({ atMs, kind: 'action', text: JSON.stringify(action) }),
         Object.freeze({ atMs, kind: 'result', text: 'selected ' + action.target }))
     }
-    this.record({ kind: 'decision', id, action, reason })
+    this.record({ kind: 'decision', id, action, reason, source, latest })
   }
 }

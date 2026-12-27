@@ -164,3 +164,32 @@ test('完整默认矩阵与紧凑结果逐字节一致', async () => {
   const saved = await Bun.file(new URL('./results.tsv', import.meta.url)).text()
   expect(run([]) + '\n').toBe(saved)
 }, 60_000)
+
+test('复核拒绝过时的红色，蓝色仍能取得同一操作键', () => {
+  const input = inputFor('conflict', defaults.seed, 2)
+  const { events, metrics } = replay(input, { mode: 'reserve', limit: 4, review: true })
+  expect(events.filter(e => e.kind === 'decision').slice(0, 2)).toMatchObject([
+    { atMs: 730, id: 4, reason: 'superseded', source: { frameId: 1, round: '1', target: 'red' },
+      latest: { frameId: 2, target: 'blue' } },
+    { atMs: 961, id: 5, reason: 'commit', action: { key: 'select/1', target: 'blue' } },
+  ])
+  expect(metrics).toMatchObject({ commits: 1, wrong: 0, latencyMs: 801 })
+  const changed = { ...input, changes: input.changes.map(c => ({ ...c, expected: 'red' })) }
+  expect(replay(changed, { mode: 'reserve', limit: 4, review: true }).events).toEqual(events)
+})
+
+test('更正尚未完整公开时不能预知答案，分别统计迟到与跳帧', () => {
+  const input = inputFor('conflict', defaults.seed, 2)
+  input.captures = [0, 80, 160, 300]
+  input.timing = id => ({ ttftMs: id === 2 ? 500 : 10, gapsMs: Array(9).fill(10) })
+  const options = { mode: 'visible', limit: 4, review: true } as const
+  expect(replay(input, options).metrics).toMatchObject({ wrong: 1, lateCorrection: 1 })
+  input.captures = [0, 160, 300]
+  expect(replay(input, options).metrics).toMatchObject({ wrong: 1, lateCorrection: 0 })
+})
+
+test('复核配对矩阵可复现', async () => {
+  expect(() => run(['--review', '--against', 'reserve'])).toThrow()
+  const saved = await Bun.file(new URL('./reviewed.tsv', import.meta.url)).text()
+  expect(run(['--review']) + '\n').toBe(saved)
+}, 60_000)

@@ -33,17 +33,30 @@
 
 ## Pi 接入边界
 
-本地 Pi fork 提交 `497a69d5f2` 在 `packages/agent` 增加了 `Agent.startContinuous()`。每次运行可接收多帧，最多选中一轮。只有胜出的分支能进入主历史并调用工具。Pi 的 97 项定向测试与 pidive 的 40 项测试分别通过，尚未联调。
+本地 Pi fork 提交 `497a69d5f2` 在 `packages/agent` 增加了 `Agent.startContinuous()`。每次运行可接收多帧，最多选中一轮。只有胜出的分支能进入主历史并调用工具。本轮已通过[模拟流联调](../../experiments/pi-integration/HANDOFF.md)。调度器放行后，适配器把原始候选交给 Pi。只有匹配的工具回执才能确认成功，缺失或错配时不重试。
 
-实验调度器使用虚拟时钟，接受简化的动作并立即模拟成功。接入 Pi 时，适配器要保留原始候选对象，按来源帧解析完整的公开线索，仲裁后调用 Pi 的 `select`。只有工具结果才能确认执行成功。新一轮需要带回已确认的动作和现场状态。
+## 提交前复核结果
 
-## 下一步验证
+用冻结输入重建候选依据的轮号、来源帧和目标。提交时按采集帧号比较同轮已公开的完整线索，较新且目标不同才算更正。第 2 号试次在 730 ms 拒绝来自帧 1 的红色，不占键。961 ms 选中帧 2 指示的蓝色，内存工具只执行一次。25 次追踪一致。
 
-1. 为候选记录指令轮号和来源帧。按采集顺序判断新旧，避免晚到的旧指令覆盖更新的更正。仲裁器只读提交时已经公开的证据，不能读取计分答案。
-2. 先重放第 2 号试次。预期在 730 ms 拒绝红色且不占操作键，让蓝色有机会提交。若更正在动作之后才公开，单独归类。
-3. 使用相同种子配对复跑，比较误点、无动作、成功率和延迟 P95。用 Pi 模拟流验证旧分支不会触发工具，正确动作只执行一次。
+[原基线](../../experiments/concurrency/results.tsv)和[复核组](../../experiments/concurrency/reviewed.tsv)使用相同种子，各跑 35,025 次。以下只看四槽同轮更正，每行 200 次，延迟单位为 ms。
+
+| 策略 | 成功数（前→后） | 误点（前→后） | 无提交（前→后） | 成功样本 P95（前→后） |
+| --- | ---: | ---: | ---: | ---: |
+| 独立 | 0→0 | 0→0 | 200→200 | — |
+| 完成后继承 | 52→200 | 148→0 | 0→0 | 937→1046 |
+| 活跃前缀 | 107→200 | 93→0 | 0→0 | 945→1023 |
+| 线索触发 | 106→200 | 94→0 | 0→0 | 945→1023 |
+| 预留一槽 | 27→200 | 173→0 | 0→0 | 788→937 |
+
+预留一槽原先成功的 27 次耗时逐一相同。P95 上升是因为多了 173 个成功样本。Pi 模拟流也复跑了这组 200 次，每次恰有一个正确回执。
+
+## 复核看不到的更正
+
+全矩阵误点从 3,013 降到 977，无提交均为 16,622。单槽四种继承策略各误点 200 次。两槽预留一槽另有 177 次误点，这 177 次的第 2 帧均未分叉。更正帧在等待时被后续按钮帧替换，复核时没有新证据。下一步先测短暂画面变化的保留策略。真实模型能否正确报告来源帧仍待验证。
 
 ```sh
-bun --no-env-file experiments/concurrency/run.ts --scenario conflict --limit 4 --mode reserve --trial 2 --trace
-bun --no-env-file experiments/concurrency/run.ts | cmp - experiments/concurrency/results.tsv
+bun --no-env-file experiments/concurrency/run.ts --review --scenario conflict --limit 4 --mode reserve --trial 2 --trace
+bun --no-env-file experiments/concurrency/run.ts --review | cmp - experiments/concurrency/reviewed.tsv
+bun --no-env-file --no-install experiments/pi-integration/verify.ts
 ```

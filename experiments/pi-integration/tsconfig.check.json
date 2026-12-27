@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "esnext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "typeRoots": ["../../repos/pi/node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "@earendil-works/pi-schema": ["../../repos/pi/packages/schema/dist/index.d.ts"],
+      "@earendil-works/pi-ai": ["../../repos/pi/packages/ai/dist/index.d.ts"]
+    }
+  },
+  "include": ["./*.ts"]
+}

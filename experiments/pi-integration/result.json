@@ -1,0 +1,177 @@
+{
+  "scenario": "conflict",
+  "seed": 20261226,
+  "trial": 2,
+  "mode": "reserve",
+  "limit": 4,
+  "simulatorWithoutReview": [
+    {
+      "atMs": 730,
+      "id": 4,
+      "target": "red",
+      "reason": "commit",
+      "sourceFrame": 1,
+      "latestFrame": 2
+    },
+    {
+      "atMs": 961,
+      "id": 5,
+      "target": "blue",
+      "reason": "duplicate",
+      "sourceFrame": 2,
+      "latestFrame": 2
+    }
+  ],
+  "piWithReview": [
+    {
+      "atMs": 730,
+      "id": 4,
+      "target": "red",
+      "reason": "superseded",
+      "sourceFrame": 1,
+      "latestFrame": 2
+    },
+    {
+      "atMs": 961,
+      "id": 5,
+      "target": "blue",
+      "reason": "commit",
+      "sourceFrame": 2,
+      "latestFrame": 2
+    }
+  ],
+  "branches": [
+    {
+      "id": 1,
+      "frame": 1,
+      "captureMs": 0,
+      "requestMs": 0,
+      "firstTextMs": 233,
+      "cueMs": 327,
+      "finishMs": 523,
+      "reason": "stop"
+    },
+    {
+      "id": 2,
+      "frame": 2,
+      "captureMs": 102,
+      "requestMs": 102,
+      "firstTextMs": 266,
+      "cueMs": 363,
+      "finishMs": 537,
+      "reason": "stop"
+    },
+    {
+      "id": 3,
+      "frame": 3,
+      "captureMs": 182,
+      "requestMs": 182,
+      "firstTextMs": 467,
+      "finishMs": 731,
+      "reason": "stop"
+    },
+    {
+      "id": 4,
+      "frame": 4,
+      "captureMs": 262,
+      "requestMs": 327,
+      "firstTextMs": 471,
+      "finishMs": 730,
+      "reason": "toolUse"
+    },
+    {
+      "id": 5,
+      "frame": 7,
+      "captureMs": 502,
+      "requestMs": 523,
+      "firstTextMs": 696,
+      "finishMs": 961,
+      "reason": "toolUse"
+    },
+    {
+      "id": 6,
+      "frame": 9,
+      "captureMs": 662,
+      "requestMs": 730,
+      "firstTextMs": 945,
+      "finishMs": 961,
+      "reason": "aborted"
+    },
+    {
+      "id": 7,
+      "frame": 10,
+      "captureMs": 742,
+      "requestMs": 742,
+      "firstTextMs": 915,
+      "finishMs": 961,
+      "reason": "aborted"
+    }
+  ],
+  "native": [
+    {
+      "kind": "select",
+      "id": 5,
+      "frameId": 7,
+      "revision": 3,
+      "callId": "call-5",
+      "action": {
+        "key": "select/1",
+        "target": "blue"
+      },
+      "accepted": true,
+      "atMs": 961
+    },
+    {
+      "kind": "execute",
+      "callId": "call-5",
+      "round": "1",
+      "target": "blue",
+      "atMs": 961
+    },
+    {
+      "kind": "receipt",
+      "toolName": "select",
+      "callId": "call-5",
+      "ack": {
+        "callId": "call-5",
+        "target": "blue",
+        "round": "1"
+      },
+      "isError": false,
+      "confirmed": true,
+      "atMs": 961
+    }
+  ],
+  "effects": [
+    {
+      "callId": "call-5",
+      "round": "1",
+      "target": "blue",
+      "atMs": 961
+    }
+  ],
+  "outcome": "confirmed",
+  "fromButtonsMs": 801,
+  "lateFinishes": [
+    {
+      "kind": "lateWire",
+      "id": 6,
+      "callback": "finish",
+      "atMs": 1160
+    },
+    {
+      "kind": "lateWire",
+      "id": 7,
+      "callback": "finish",
+      "atMs": 1189
+    }
+  ],
+  "resources": {
+    "open": 0,
+    "readers": 0,
+    "liveRequests": 0,
+    "pendingJobs": 0,
+    "pendingTools": 0,
+    "streaming": false
+  }
+}

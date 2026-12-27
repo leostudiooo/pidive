@@ -8,21 +8,30 @@ import type { Timing, View } from './scenes'
 // and an instruction from another round are never evidence.
 const cue = /^cue (\d+) (blue|red)\n/
 
-function tokensFor({ frame, branches }: Snapshot) {
-  const [panel, round, value, , direct] = frame.image.split(' ')
-  const observation = panel === 'cue' ? ['cue ', round, ' ' + value, '\n'] : ['view ', round, ' buttons', '\n']
-  let target = direct ?? '-'
-  let source = -1
-  if (panel === 'buttons') {
-    for (const branch of branches) {
-      const fact = cue.exec(branch.text)
-      // An older frame can finish last. Use observation order, not delivery order.
-      if (fact && fact[1] === round && branch.frameId > source) {
-        source = branch.frameId
-        target = fact[2]
-      }
+export type Instruction = Readonly<{ round: string; frameId: number; target: string }>
+
+export function latestCue(branches: readonly { frameId: number; text: string }[], round: string) {
+  let latest: Instruction | undefined
+  for (const { text, frameId } of branches) {
+    const match = cue.exec(text)
+    if (match?.[1] === round && (!latest || frameId > latest.frameId)) {
+      latest = Object.freeze({ round, frameId, target: match[2] })
     }
   }
+  return latest
+}
+
+export function instruction({ frame, branches }: Snapshot): Instruction | undefined {
+  const [panel, round, , , target] = frame.image.split(' ')
+  if (panel === 'direct') return Object.freeze({ round, frameId: frame.id, target })
+  if (panel === 'buttons') return latestCue(branches, round)
+}
+
+function tokensFor(snapshot: Snapshot) {
+  const { frame } = snapshot
+  const [panel, round, value] = frame.image.split(' ')
+  const observation = panel === 'cue' ? ['cue ', round, ' ' + value, '\n'] : ['view ', round, ' buttons', '\n']
+  const target = instruction(snapshot)?.target ?? '-'
   return [...observation, 'select', ' ', round, ' ', target, '\n']
 }
 

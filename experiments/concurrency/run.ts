@@ -36,7 +36,7 @@ function paired(rows: Trial[], baseline: Trial[]) {
 
 export function run(args: string[]) {
   const { values: flags } = parseArgs({ args, options: {
-    seed: { type: 'string' }, trials: { type: 'string' }, trial: { type: 'string' },
+    review: { type: 'boolean' }, seed: { type: 'string' }, trials: { type: 'string' }, trial: { type: 'string' },
     scenario: { type: 'string' }, mode: { type: 'string' }, limit: { type: 'string' },
     against: { type: 'string' }, json: { type: 'boolean' }, trace: { type: 'boolean' }, help: { type: 'boolean' },
   } })
@@ -44,6 +44,7 @@ export function run(args: string[]) {
     'bun --no-env-file experiments/concurrency/run.ts [--json] [--seed N] [--trials N | --trial I]',
     '--scenario ' + scenarios.join('|'), '--mode / --against ' + modes.join('|'), '--limit ' + limits.join('|'),
     `默认种子 ${defaults.seed}，每组 ${defaults.trials} 次，tie 固定跑一次。--trial 从 0 开始。`,
+    '--review 提交前复核指令，与同策略未复核组配对。',
     '--against MODE 加入逐试次配对比较。--trace 导出单次 JSON，需指定场景、策略和上限。',
   ].join('\n')
   const seed = integer(flags.seed, defaults.seed)
@@ -54,6 +55,8 @@ export function run(args: string[]) {
   const policies = select(modes, flags.mode)
   const caps = select(limits, flags.limit)
   const against = flags.against === undefined ? undefined : select(modes, flags.against)[0]
+  const review = flags.review
+  if (review && against) throw Error('--review 与 --against 互斥')
   if (flags.trace) {
     if (selected.length * policies.length * caps.length !== 1 || flags.trials !== undefined || against) {
       throw Error('--trace 需要单个 --scenario、--mode、--limit，可加 --trial 和 --seed')
@@ -61,17 +64,20 @@ export function run(args: string[]) {
     const scenario = selected[0], mode = policies[0], limit = caps[0]
     const input = inputFor(scenario, seed, trial)
     const { referenceMs, endMs, timeoutMs } = input
-    return JSON.stringify({ seed, trial, scenario, mode, limit, referenceMs, endMs, timeoutMs,
-      ...replay(input, { mode, limit }) }, null, 2)
+    return JSON.stringify({ seed, trial, scenario, mode, limit, review, referenceMs, endMs, timeoutMs,
+      ...replay(input, { mode, limit, review }) }, null, 2)
   }
   const results = selected.flatMap(scenario => caps.flatMap(limit => {
     const n = scenario === 'tie' || flags.trial !== undefined ? 1 : count
-    const sample = (mode: typeof modes[number]) => Array.from({ length: n }, (_, i) =>
-      replay(inputFor(scenario, seed, trial + i), { mode, limit }).metrics)
+    const sample = (mode: typeof modes[number], review = false) => Array.from({ length: n }, (_, i) =>
+      replay(inputFor(scenario, seed, trial + i), { mode, limit, review }).metrics)
     const base = against && sample(against)
     return policies.map(mode => {
-      const rows = mode === against && base ? base : sample(mode)
+      const rows = mode === against && base ? base : sample(mode, review)
       return { seed, trial, scenario, limit, mode, ...summarize(rows),
+        ...(review && { review, superseded: rows.reduce((n, r) => n + r.superseded, 0),
+          lateCorrection: rows.reduce((n, r) => n + r.lateCorrection, 0),
+          ...paired(rows, sample(mode)) }),
         ...(base && { against, ...paired(rows, base) }) }
     })
   }))
