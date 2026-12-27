@@ -1,6 +1,6 @@
 # pidive 设计笔记
 
-接手工作先看[当前交接](handoff.md)。主题页保存当前判断和反例，调研记录保留证据边界。已有[分支模拟实验](research/branch-stream.md)，尚未接入真实视觉模型。
+接手工作先看[当前交接](handoff.md)。主题页保存当前判断和反例，调研记录保留证据边界。从[分支模拟实验](research/branch-stream.md)到[纯视觉桌面试用](research/desktop-vision.md)，分别记录可复现的结果和待验证的判断。
 
 ## 按主题查
 
