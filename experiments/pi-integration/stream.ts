@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.1
-// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+// SPDX-License-Identifier: MIT
 import type { StreamFn } from '../../repos/pi/packages/agent/src/types.ts'
 import { AssistantMessageEventStream } from '../../repos/pi/packages/ai/dist/utils/event-stream.js'
 import {

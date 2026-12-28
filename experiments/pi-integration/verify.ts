@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.1
-// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+// SPDX-License-Identifier: MIT
 // Standalone assertions. Keep this out of Bun's automatic test discovery.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.1
-// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+// SPDX-License-Identifier: MIT
 // 同毫秒先更新可见状态。恰好赶上超时的完整动作可以参与裁决。
 const order = { control: 0, capture: 1, token: 2, complete: 3, timeout: 4 }
 type Job = { atMs: number; priority: number; run: () => void }

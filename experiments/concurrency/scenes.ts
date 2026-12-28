@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.1
-// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+// SPDX-License-Identifier: MIT
 import type { Frame } from '../stream/branches'
 
 export const scenarios = ['cue', 'conflict', 'stale', 'move', 'churn', 'stop', 'timeout', 'tie'] as const
